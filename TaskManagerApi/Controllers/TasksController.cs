@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -18,16 +19,19 @@ public class TasksController : ControllerBase
         _db = db;
     }
 
+    private int CurrentUserId =>
+        int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
     [HttpGet]
     public async Task<ActionResult<List<TaskItem>>> GetAll()
     {
-        return await _db.Tasks.ToListAsync();
+        return await _db.Tasks.Where(t => t.UserId == CurrentUserId).ToListAsync();
     }
 
     [HttpGet("{id}")]
     public async Task<ActionResult<TaskItem>> GetById(int id)
     {
-        var task = await _db.Tasks.FindAsync(id);
+        var task = await _db.Tasks.FirstOrDefaultAsync(t => t.Id == id && t.UserId == CurrentUserId);
         if (task is null) return NotFound();
         return task;
     }
@@ -35,6 +39,8 @@ public class TasksController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<TaskItem>> Create(TaskItem task)
     {
+        task.Id = 0;
+        task.UserId = CurrentUserId;
         _db.Tasks.Add(task);
         await _db.SaveChangesAsync();
         return CreatedAtAction(nameof(GetById), new { id = task.Id }, task);
@@ -43,7 +49,7 @@ public class TasksController : ControllerBase
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(int id, TaskItem updated)
     {
-        var task = await _db.Tasks.FindAsync(id);
+        var task = await _db.Tasks.FirstOrDefaultAsync(t => t.Id == id && t.UserId == CurrentUserId);
         if (task is null) return NotFound();
         task.Title = updated.Title;
         task.IsDone = updated.IsDone;
@@ -54,7 +60,7 @@ public class TasksController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id)
     {
-        var task = await _db.Tasks.FindAsync(id);
+        var task = await _db.Tasks.FirstOrDefaultAsync(t => t.Id == id && t.UserId == CurrentUserId);
         if (task is null) return NotFound();
         _db.Tasks.Remove(task);
         await _db.SaveChangesAsync();

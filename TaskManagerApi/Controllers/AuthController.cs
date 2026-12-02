@@ -52,7 +52,7 @@ public class AuthController : ControllerBase
         var token = new JwtSecurityToken(
             issuer: _config["Jwt:Issuer"],
             audience: _config["Jwt:Audience"],
-            claims: new[] { new Claim(ClaimTypes.Name, user.Username) },
+            claims: new[] { new Claim(ClaimTypes.Name, user.Username), new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()) },
             expires: DateTime.UtcNow.AddHours(2),
             signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
 
